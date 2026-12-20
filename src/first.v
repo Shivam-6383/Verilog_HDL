@@ -1,0 +1,66 @@
+// final BCD adder
+module BCD_adder(
+input [3:0] A, B,
+output [3:0]S, R
+);
+
+wire [3:0]Z, D; // internal sum of 1st adder and D is +6
+wire K, M, C_out ; // K is c4 and M is input for +6
+
+// first adder 
+full_4bit_adder FA1( .a(A) , .b(B), .z(Z), .C4(K) );
+
+// combination ckt to check invalid case in BCD
+ckt_ctrl Ckt(.x(Z), .k(K), .m(M));
+
+// this is +6 stage if  case is invalid or M = 1;
+assign  D[0] = 1'b0;
+assign  D[3] = 1'b0;
+assign D[1] = M;
+assign D[2] = M;
+
+// here adder add +6 in invalid for the unit digit of BCD
+full_4bit_adder FA2( .a(Z) , .b(D), .z(S), .C4(C_out) );
+
+// for the then digit output of BCD cause C_out = M ( K + Z3Z2 + Z3Z1 )
+assign R[3:1] = 1'b0;
+assign R[0] = M;
+
+endmodule
+
+ //4 bit carry lockhead adder
+module full_4bit_adder(
+input [3:0] a , b, 
+ 
+output [3:0]z, 
+output C4
+ );
+ wire [3:0] P, G;
+ wire [3:0]C;
+ assign C[0] = 1'b0;
+ 
+
+assign P = a ^ b;
+assign G = a & b;
+// caarry lockhead generator 
+assign C[1] = G[0] | ( P[0] & C[0]); 
+assign C[2] = G[1] | ( G[0] & P[1]) | ( P[1] & P[0] & C[0]);
+assign C[3] = G[2] | ( G[1] & P[2]) | (G[0] & P[2] & P[1]) | ( P[2] & P[1] & P[0] & C[0]); 
+assign C4 = G[3] | ( G[2] & P[3]) | (G[1] & P[3] & P[2]) | (G[0] & P[3] & P[2] & P[1]) | (P[3]&P[2]&P[1]&P[0]&C[0]);
+
+// 1st adder module
+assign z = P^C;
+endmodule
+
+
+// this is combination ckt that will verify BCD bit.
+module ckt_ctrl(
+input [3:0]x,
+input k,
+output m
+);
+wire w1, w2;
+assign w1 = x[3] & x[2];
+assign w2 = x[3] & x[1];
+assign m = k | w1 | w2;
+endmodule 
