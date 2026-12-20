@@ -1,3 +1,6 @@
+// BCD ADDER 
+
+`timescale 1ns / 1ps
 // final BCD adder
 module BCD_adder(
 input [3:0] A, B,
@@ -64,3 +67,55 @@ assign w1 = x[3] & x[2];
 assign w2 = x[3] & x[1];
 assign m = k | w1 | w2;
 endmodule 
+
+
+// PARALLEL ADDER AND SUBTRACTOR
+
+`timescale 1ns / 1ps
+module bit4_add_sub(
+input [3:0] A , B,
+input M,                     // M = 0 for adder and M = 1 for subtractor
+output [3:0] S, 
+output C_out
+    );
+    wire [3:0]Z; 
+    mode_ctrl M1(.x(B), .m(M) , .w(Z));
+    
+    // carry lockhead module
+    full_4bit_adder FA1(.a(A), .b(Z), .C0(M), .z(S), .C4(C_out));
+endmodule
+
+//4 bit carry lockhead adder
+module full_4bit_adder(
+input [3:0] a , b, 
+input C0, 
+output [3:0]z, 
+output C4
+ );
+ wire [3:0] P, G;
+ wire [3:1]C;
+ 
+assign P = a ^ b;
+assign G = a & b;
+// caarry lockhead generator 
+assign C[1] = G[0] | ( P[0] & C0); 
+assign C[2] = G[1] | ( G[0] & P[1]) | ( P[1] & P[0] & C0);
+assign C[3] = G[2] | ( G[1] & P[2]) | (G[0] & P[2] & P[1]) | ( P[2] & P[1] & P[0] & C0); 
+assign C4 = G[3] | ( G[2] & P[3]) | (G[1] & P[3] & P[2]) | (G[0] & P[3] & P[2] & P[1]) | (P[3]&P[2]&P[1]&P[0]&C0);
+
+// 1st adder module
+assign z[3:1] = P[3:1]^C[3:1];
+assign z[0] = P [0] ^ C0;
+endmodule
+
+// mode control module 
+module mode_ctrl(
+  input [3:0]x,
+  input m,
+  output [3:0]w
+);
+assign w[0] = x[0] ^ m;
+assign w[1] = x[1] ^ m;
+assign w[2] = x[2] ^ m;
+assign w[3] = x[3] ^ m;
+endmodule
